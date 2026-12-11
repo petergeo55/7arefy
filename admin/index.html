@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>7arefy Admin — لوحة التحكم</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --brand:#D85A30;--brand-dark:#993C1D;--brand-light:#FAECE7;
+  --sidebar:#1a1a2e;--sidebar-hover:#2d2d44;
+  --bg:#F8F7F4;--surface:#fff;--border:rgba(0,0,0,0.08);
+  --text:#1a1a1a;--muted:#6B7280;--success:#1D9E75;--warning:#EF9F27;
+  --error:#E24B4A;--info:#378ADD;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex}
+a{text-decoration:none;color:inherit}
+button{cursor:pointer;border:none;font-family:inherit}
+input,select{font-family:inherit}
+
+/* Sidebar */
+.sidebar{width:240px;background:var(--sidebar);flex-shrink:0;display:flex;flex-direction:column;min-height:100vh;position:sticky;top:0;height:100vh;overflow-y:auto}
+.sidebar-logo{padding:20px 16px;border-bottom:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;gap:10px}
+.logo-mark{width:36px;height:36px;background:var(--brand);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;color:#fff}
+.logo-text{font-size:18px;font-weight:700;color:#fff}
+.logo-sub{font-size:11px;color:rgba(255,255,255,0.4);margin-top:1px}
+.sidebar-section{padding:16px 0 8px;font-size:10px;font-weight:600;color:rgba(255,255,255,0.3);letter-spacing:0.08em;padding-right:16px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 16px;color:rgba(255,255,255,0.6);cursor:pointer;transition:all 0.15s;border-radius:0;font-size:14px}
+.nav-item:hover{background:var(--sidebar-hover);color:#fff}
+.nav-item.active{background:rgba(216,90,48,0.2);color:var(--brand);border-right:3px solid var(--brand)}
+.nav-item svg{width:18px;height:18px;flex-shrink:0}
+.sidebar-bottom{margin-top:auto;padding:16px;border-top:1px solid rgba(255,255,255,0.08)}
+.admin-pill{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,0.05);border-radius:10px;padding:10px}
+.admin-avatar{width:32px;height:32px;border-radius:50%;background:var(--brand);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff}
+
+/* Main */
+.main{flex:1;display:flex;flex-direction:column;overflow-x:hidden}
+.topbar{height:60px;background:var(--surface);border-bottom:0.5px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 24px;position:sticky;top:0;z-index:10}
+.topbar-left{display:flex;align-items:center;gap:12px}
+.page-title{font-size:18px;font-weight:700;color:var(--text)}
+.live-badge{display:flex;align-items:center;gap:5px;background:#EAF3DE;color:#27500A;font-size:11px;font-weight:600;padding:4px 10px;border-radius:100px}
+.live-dot{width:6px;height:6px;border-radius:50%;background:#1D9E75;animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+.topbar-actions{display:flex;align-items:center;gap:10px}
+.icon-btn{width:36px;height:36px;border-radius:50%;background:var(--bg);border:0.5px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background 0.15s}
+.icon-btn:hover{background:var(--brand-light)}
+.content{flex:1;padding:24px;overflow-y:auto}
+
+/* Cards */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+.stat-card{background:var(--surface);border-radius:16px;padding:18px;border:0.5px solid var(--border);position:relative;overflow:hidden}
+.stat-label{font-size:12px;color:var(--muted);font-weight:500;margin-bottom:8px}
+.stat-value{font-size:28px;font-weight:700;color:var(--text)}
+.stat-change{font-size:12px;margin-top:6px;font-weight:500}
+.stat-change.up{color:var(--success)}
+.stat-change.down{color:var(--error)}
+.stat-icon{position:absolute;top:16px;left:16px;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px}
+
+/* Charts */
+.charts-row{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:24px}
+.chart-card{background:var(--surface);border-radius:16px;padding:20px;border:0.5px solid var(--border)}
+.chart-title{font-size:15px;font-weight:700;margin-bottom:16px;color:var(--text)}
+.chart-wrap{position:relative;height:220px}
+
+/* Table */
+.table-card{background:var(--surface);border-radius:16px;border:0.5px solid var(--border);overflow:hidden;margin-bottom:24px}
+.table-header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:0.5px solid var(--border)}
+.table-title{font-size:15px;font-weight:700}
+table{width:100%;border-collapse:collapse}
+thead th{padding:12px 16px;text-align:right;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;background:#FAFAF8;border-bottom:0.5px solid var(--border)}
+tbody tr{border-bottom:0.5px solid var(--border);transition:background 0.1s}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:var(--bg)}
+td{padding:13px 16px;font-size:13px;vertical-align:middle}
+.cell-user{display:flex;align-items:center;gap:8px}
+.mini-avatar{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0}
+.status-pill{display:inline-flex;align-items:center;padding:4px 10px;border-radius:100px;font-size:11px;font-weight:600}
+.pill-pending{background:#FAEEDA;color:#633806}
+.pill-accepted{background:#E6F1FB;color:#0C447C}
+.pill-in_progress{background:#FAECE7;color:#993C1D}
+.pill-completed{background:#EAF3DE;color:#27500A}
+.pill-cancelled{background:#FCEBEB;color:#791F1F}
+
+/* Buttons */
+.btn{padding:8px 16px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;transition:all 0.15s;display:inline-flex;align-items:center;gap:6px}
+.btn-primary{background:var(--brand);color:#fff;border:none}
+.btn-primary:hover{background:var(--brand-dark)}
+.btn-outline{background:transparent;color:var(--brand);border:1.5px solid var(--brand)}
+.btn-outline:hover{background:var(--brand-light)}
+.btn-danger{background:transparent;color:var(--error);border:1.5px solid var(--error)}
+.btn-sm{padding:5px 10px;font-size:11px;border-radius:7px}
+
+/* Workers ranking */
+.workers-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px}
+.worker-rank-card{background:var(--surface);border-radius:16px;padding:16px;border:0.5px solid var(--border);text-align:center}
+.rank-badge{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;margin:0 auto 10px}
+.rank-1{background:#FFF0C2;color:#B8860B}
+.rank-2{background:#E8E8E8;color:#666}
+.rank-3{background:#F5E6D3;color:#8B4513}
+.worker-rank-avatar{width:52px;height:52px;border-radius:50%;margin:0 auto 8px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700}
+.worker-rank-name{font-size:14px;font-weight:700;margin-bottom:3px}
+.worker-rank-cat{font-size:12px;color:var(--muted);margin-bottom:8px}
+.worker-rank-stats{display:flex;justify-content:center;gap:16px}
+.rank-stat{text-align:center}
+.rank-stat-val{font-size:15px;font-weight:700;color:var(--brand)}
+.rank-stat-lbl{font-size:10px;color:var(--muted)}
+
+/* Search & filter bar */
+.filter-bar{display:flex;gap:10px;margin-bottom:16px;align-items:center;flex-wrap:wrap}
+.search-input{display:flex;align-items:center;gap:8px;background:var(--surface);border:0.5px solid var(--border);border-radius:10px;padding:8px 12px;flex:1;min-width:200px}
+.search-input input{flex:1;border:none;outline:none;font-size:13px;background:transparent;color:var(--text)}
+select.filter-select{padding:8px 12px;border:0.5px solid var(--border);border-radius:10px;font-size:13px;background:var(--surface);color:var(--text);outline:none}
+
+/* Page sections */
+.section-hidden{display:none}
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-mark">7</div>
+    <div>
+      <div class="logo-text">7arefy</div>
+      <div class="logo-sub">لوحة التحكم</div>
+    </div>
+  </div>
+
+  <div class="sidebar-section">الرئيسية</div>
+  <div class="nav-item active" onclick="showPage('dashboard')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    لوحة البيانات
+  </div>
+  <div class="nav-item" onclick="showPage('analytics')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+    التحليلات
+  </div>
+
+  <div class="sidebar-section">الإدارة</div>
+  <div class="nav-item" onclick="showPage('orders')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+    الطلبات
+    <span style="margin-right:auto;background:var(--brand);color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:100px">12</span>
+  </div>
+  <div class="nav-item" onclick="showPage('users')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    المستخدمون
+  </div>
+  <div class="nav-item" onclick="showPage('workers')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+    الحرفيون
+  </div>
+  <div class="nav-item" onclick="showPage('categories')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+    الفئات
+  </div>
+  <div class="nav-item" onclick="showPage('reviews')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+    التقييمات
+  </div>
+
+  <div class="sidebar-section">الإعدادات</div>
+  <div class="nav-item">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+    الإعدادات
+  </div>
+
+  <div class="sidebar-bottom">
+    <div class="admin-pill">
+      <div class="admin-avatar">A</div>
+      <div style="flex:1">
+        <div style="font-size:13px;font-weight:600;color:#fff">المدير العام</div>
+        <div style="font-size:11px;color:rgba(255,255,255,0.4)">admin@7arefy.com</div>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- Main content -->
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="page-title" id="page-title">لوحة البيانات</div>
+      <div class="live-badge"><div class="live-dot"></div>مباشر</div>
+    </div>
+    <div class="topbar-actions">
+      <div class="icon-btn" onclick="alert('🔔 لا توجد إشعارات جديدة')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;background:var(--brand-light);padding:6px 12px;border-radius:100px;cursor:pointer">
+        <div class="admin-avatar" style="width:26px;height:26px;font-size:11px">A</div>
+        <span style="font-size:13px;font-weight:600;color:var(--brand-dark)">مرحباً، المدير</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- DASHBOARD PAGE -->
+    <div id="page-dashboard">
+
+      <!-- Stats grid -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon" style="background:#E6F1FB">👥</div>
+          <div class="stat-label" style="margin-right:52px">إجمالي المستخدمين</div>
+          <div class="stat-value">2,847</div>
+          <div class="stat-change up">↑ 12.4% هذا الشهر</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:#EAF3DE">🔧</div>
+          <div class="stat-label" style="margin-right:52px">الحرفيون النشطون</div>
+          <div class="stat-value">1,203</div>
+          <div class="stat-change up">↑ 8.1% هذا الشهر</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:#FAEEDA">📋</div>
+          <div class="stat-label" style="margin-right:52px">الطلبات اليوم</div>
+          <div class="stat-value">485</div>
+          <div class="stat-change up">↑ 23.7% من أمس</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:#FAECE7">💰</div>
+          <div class="stat-label" style="margin-right:52px">الإيرادات (هذا الشهر)</div>
+          <div class="stat-value">98.2k</div>
+          <div class="stat-change up">↑ 15.3% جنيه</div>
+        </div>
+      </div>
+
+      <!-- Charts row -->
+      <div class="charts-row">
+        <div class="chart-card">
+          <div class="chart-title">الطلبات خلال آخر 30 يوم</div>
+          <div class="chart-wrap">
+            <canvas id="ordersChart"></canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">توزيع الفئات</div>
+          <div class="chart-wrap">
+            <canvas id="categoriesChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top workers -->
+      <div style="font-size:16px;font-weight:700;margin-bottom:14px">🏆 أفضل الحرفيين</div>
+      <div class="workers-grid">
+        <div class="worker-rank-card">
+          <div class="rank-badge rank-1">🥇</div>
+          <div class="worker-rank-avatar" style="background:#E6F1FB;color:#185FA5">MH</div>
+          <div class="worker-rank-name">محمد حسن</div>
+          <div class="worker-rank-cat">⚡ كهربائي</div>
+          <div class="worker-rank-stats">
+            <div class="rank-stat"><div class="rank-stat-val">127</div><div class="rank-stat-lbl">وظيفة</div></div>
+            <div class="rank-stat"><div class="rank-stat-val">4.9</div><div class="rank-stat-lbl">تقييم</div></div>
+          </div>
+        </div>
+        <div class="worker-rank-card">
+          <div class="rank-badge rank-2">🥈</div>
+          <div class="worker-rank-avatar" style="background:#FBEAF0;color:#72243E">OM</div>
+          <div class="worker-rank-name">عمر محمود</div>
+          <div class="worker-rank-cat">🎨 نقاش</div>
+          <div class="worker-rank-stats">
+            <div class="rank-stat"><div class="rank-stat-val">104</div><div class="rank-stat-lbl">وظيفة</div></div>
+            <div class="rank-stat"><div class="rank-stat-val">4.8</div><div class="rank-stat-lbl">تقييم</div></div>
+          </div>
+        </div>
+        <div class="worker-rank-card">
+          <div class="rank-badge rank-3">🥉</div>
+          <div class="worker-rank-avatar" style="background:#EAF3DE;color:#3B6D11">KA</div>
+          <div class="worker-rank-name">خالد أحمد</div>
+          <div class="worker-rank-cat">🔧 سباك</div>
+          <div class="worker-rank-stats">
+            <div class="rank-stat"><div class="rank-stat-val">89</div><div class="rank-stat-lbl">وظيفة</div></div>
+            <div class="rank-stat"><div class="rank-stat-val">4.7</div><div class="rank-stat-lbl">تقييم</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent orders table -->
+      <div class="table-card">
+        <div class="table-header">
+          <div class="table-title">الطلبات الأخيرة</div>
+          <button class="btn btn-outline btn-sm" onclick="showPage('orders')">عرض الكل</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>رقم الطلب</th><th>العميل</th><th>الحرفي</th><th>الخدمة</th><th>التاريخ</th><th>المبلغ</th><th>الحالة</th><th>إجراء</th>
+            </tr>
+          </thead>
+          <tbody id="orders-tbody">
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ORDERS PAGE -->
+    <div id="page-orders" class="section-hidden">
+      <div class="filter-bar">
+        <div class="search-input">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input placeholder="بحث برقم الطلب أو اسم العميل..." id="orders-search">
+        </div>
+        <select class="filter-select" id="orders-status-filter" onchange="filterOrders()">
+          <option value="">كل الحالات</option>
+          <option value="pending">قيد الانتظار</option>
+          <option value="accepted">مقبول</option>
+          <option value="in_progress">جارٍ</option>
+          <option value="completed">مكتمل</option>
+          <option value="cancelled">ملغي</option>
+        </select>
+        <button class="btn btn-primary btn-sm">تصدير CSV</button>
+      </div>
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr><th>رقم الطلب</th><th>العميل</th><th>الحرفي</th><th>الخدمة</th><th>التاريخ</th><th>المبلغ</th><th>الحالة</th><th>إجراء</th></tr>
+          </thead>
+          <tbody id="all-orders-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- USERS PAGE -->
+    <div id="page-users" class="section-hidden">
+      <div class="filter-bar">
+        <div class="search-input">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input placeholder="بحث بالاسم أو البريد الإلكتروني...">
+        </div>
+        <select class="filter-select">
+          <option>كل المستخدمين</option>
+          <option>عملاء</option>
+          <option>حرفيون</option>
+        </select>
+        <select class="filter-select">
+          <option>كل المدن</option>
+          <option>القاهرة</option>
+          <option>الإسكندرية</option>
+          <option>الجيزة</option>
+        </select>
+      </div>
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr><th>المستخدم</th><th>البريد الإلكتروني</th><th>الدور</th><th>المدينة</th><th>تاريخ التسجيل</th><th>الحالة</th><th>إجراء</th></tr>
+          </thead>
+          <tbody id="users-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- WORKERS PAGE -->
+    <div id="page-workers" class="section-hidden">
+      <div class="filter-bar">
+        <div class="search-input">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input placeholder="بحث عن حرفي...">
+        </div>
+        <select class="filter-select">
+          <option>كل الفئات</option>
+          <option>كهربائي</option><option>سباك</option><option>نجار</option><option>نقاش</option>
+        </select>
+        <button class="btn btn-primary btn-sm">+ إضافة حرفي</button>
+      </div>
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr><th>الحرفي</th><th>الفئة</th><th>التقييم</th><th>الوظائف</th><th>درجة AI</th><th>الحالة</th><th>التحقق</th><th>إجراء</th></tr>
+          </thead>
+          <tbody id="workers-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- OTHER PAGES (placeholder) -->
+    <div id="page-analytics" class="section-hidden">
+      <div class="charts-row" style="grid-template-columns:1fr 1fr">
+        <div class="chart-card">
+          <div class="chart-title">الإيرادات الشهرية (2026)</div>
+          <div class="chart-wrap"><canvas id="revenueChart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">تسجيل المستخدمين الجدد</div>
+          <div class="chart-wrap"><canvas id="usersChart"></canvas></div>
+        </div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-label">متوسط قيمة الطلب</div><div class="stat-value">285 ج</div></div>
+        <div class="stat-card"><div class="stat-label">معدل الاكتمال</div><div class="stat-value">91.4%</div></div>
+        <div class="stat-card"><div class="stat-label">متوسط وقت الاستجابة</div><div class="stat-value">18 دقيقة</div></div>
+        <div class="stat-card"><div class="stat-label">رضا العملاء</div><div class="stat-value">4.7 ⭐</div></div>
+      </div>
+    </div>
+
+    <div id="page-categories" class="section-hidden">
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px">
+        <div class="stat-card" style="text-align:center"><div style="font-size:32px;margin-bottom:8px">⚡</div><div style="font-weight:700;font-size:16px">كهربائي</div><div style="color:var(--muted);margin-top:4px">432 حرفي · 1,842 طلب</div></div>
+        <div class="stat-card" style="text-align:center"><div style="font-size:32px;margin-bottom:8px">🔧</div><div style="font-weight:700;font-size:16px">سباك</div><div style="color:var(--muted);margin-top:4px">318 حرفي · 1,203 طلب</div></div>
+        <div class="stat-card" style="text-align:center"><div style="font-size:32px;margin-bottom:8px">🪚</div><div style="font-weight:700;font-size:16px">نجار</div><div style="color:var(--muted);margin-top:4px">215 حرفي · 891 طلب</div></div>
+        <div class="stat-card" style="text-align:center"><div style="font-size:32px;margin-bottom:8px">🎨</div><div style="font-weight:700;font-size:16px">نقاش</div><div style="color:var(--muted);margin-top:4px">189 حرفي · 734 طلب</div></div>
+        <div class="stat-card" style="text-align:center"><div style="font-size:32px;margin-bottom:8px">❄️</div><div style="font-weight:700;font-size:16px">تقني تكييف</div><div style="color:var(--muted);margin-top:4px">143 حرفي · 602 طلب</div></div>
+        <div class="stat-card" style="text-align:center"><div style="font-size:32px;margin-bottom:8px">🧹</div><div style="font-weight:700;font-size:16px">تنظيف</div><div style="color:var(--muted);margin-top:4px">98 حرفي · 445 طلب</div></div>
+        <div class="stat-card" style="text-align:center"><div style="font-size:32px;margin-bottom:8px">🏠</div><div style="font-weight:700;font-size:16px">تبليط</div><div style="color:var(--muted);margin-top:4px">76 حرفي · 312 طلب</div></div>
+        <div class="stat-card" style="text-align:center"><div style="font-size:32px;margin-bottom:8px">📦</div><div style="font-weight:700;font-size:16px">نقل عفش</div><div style="color:var(--muted);margin-top:4px">65 حرفي · 289 طلب</div></div>
+      </div>
+    </div>
+
+    <div id="page-reviews" class="section-hidden">
+      <div class="table-card">
+        <div class="table-header"><div class="table-title">التقييمات الأخيرة</div></div>
+        <table>
+          <thead><tr><th>العميل</th><th>الحرفي</th><th>التقييم</th><th>التعليق</th><th>التاريخ</th><th>إجراء</th></tr></thead>
+          <tbody id="reviews-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ─── Data ──────────────────────────────────────────────────────────────────────
+var ORDERS = [
+  {id:'7A-2026-00485',customer:'أحمد محمد',worker:'محمد حسن',service:'تركيب كهربائي',date:'2026-04-18',amount:'315',status:'in_progress'},
+  {id:'7A-2026-00484',customer:'سارة علي',worker:'خالد أحمد',service:'إصلاح سباكة',date:'2026-04-18',amount:'200',status:'completed'},
+  {id:'7A-2026-00483',customer:'نور حسين',worker:'سمير رجب',service:'نجارة',date:'2026-04-18',amount:'450',status:'pending'},
+  {id:'7A-2026-00482',customer:'كريم محمود',worker:'عمر محمود',service:'دهان',date:'2026-04-17',amount:'280',status:'completed'},
+  {id:'7A-2026-00481',customer:'منى طارق',worker:'محمد حسن',service:'طوارئ كهربائية',date:'2026-04-17',amount:'400',status:'completed'},
+  {id:'7A-2026-00480',customer:'يوسف إبراهيم',worker:'حسام علي',service:'تكييف',date:'2026-04-17',amount:'350',status:'cancelled'},
+  {id:'7A-2026-00479',customer:'لمياء رضا',worker:'طارق سلامة',service:'تبليط',date:'2026-04-16',amount:'600',status:'accepted'},
+];
+
+var USERS = [
+  {name:'أحمد محمد',nameEn:'Ahmed Mohamed',email:'ahmed@example.com',role:'customer',city:'مدينة نصر',date:'2026-01-15',active:true},
+  {name:'محمد حسن',nameEn:'Mohamed Hassan',email:'mhassan@example.com',role:'worker',city:'مدينة نصر',date:'2025-11-08',active:true},
+  {name:'سارة علي',nameEn:'Sara Ali',email:'sara@example.com',role:'customer',city:'هليوبوليس',date:'2026-02-20',active:true},
+  {name:'خالد أحمد',nameEn:'Khalid Ahmed',email:'khalid@example.com',role:'worker',city:'هليوبوليس',date:'2025-10-14',active:true},
+  {name:'نور حسين',nameEn:'Nour Hussein',email:'nour@example.com',role:'customer',city:'المعادي',date:'2026-03-05',active:true},
+  {name:'علي رضا',nameEn:'Ali Reda',email:'ali_r@example.com',role:'customer',city:'الزمالك',date:'2026-04-01',active:false},
+];
+
+var WORKERS_DATA = [
+  {name:'محمد حسن',initials:'MH',cat:'⚡ كهربائي',rating:4.9,jobs:127,score:91.2,available:true,verified:true,bg:'#E6F1FB',color:'#185FA5'},
+  {name:'عمر محمود',initials:'OM',cat:'🎨 نقاش',rating:4.8,jobs:104,score:87.5,available:true,verified:true,bg:'#FBEAF0',color:'#72243E'},
+  {name:'خالد أحمد',initials:'KA',cat:'🔧 سباك',rating:4.7,jobs:89,score:84.1,available:true,verified:true,bg:'#EAF3DE',color:'#3B6D11'},
+  {name:'سمير رجب',initials:'SR',cat:'🪚 نجار',rating:4.5,jobs:63,score:76.3,available:false,verified:true,bg:'#FAEEDA',color:'#633806'},
+  {name:'حسام علي',initials:'HA',cat:'❄️ تكييف',rating:4.6,jobs:55,score:72.8,available:true,verified:false,bg:'#E6F1FB',color:'#185FA5'},
+];
+
+var REVIEWS_DATA = [
+  {customer:'سامي علي',worker:'محمد حسن',rating:5,comment:'عمل ممتاز، محترف جداً وفي الوقت المحدد!',date:'2026-04-17'},
+  {customer:'نورا مدحت',worker:'محمد حسن',rating:5,comment:'صلح الكهرباء في الشقة كلها في يوم واحد. قيمة ممتازة.',date:'2026-04-16'},
+  {customer:'علاء منصور',worker:'خالد أحمد',rating:4,comment:'شغل كويس، بس تأخر شوية',date:'2026-04-15'},
+  {customer:'منى طارق',worker:'عمر محمود',rating:5,comment:'أفضل نقاش تعاملت معه',date:'2026-04-14'},
+];
+
+// ─── Status pills ─────────────────────────────────────────────────────────────
+var STATUS_LABELS = {
+  pending:'قيد الانتظار', accepted:'مقبول', in_progress:'جارٍ',
+  completed:'مكتمل', cancelled:'ملغي', rejected:'مرفوض'
+};
+
+function statusPill(status) {
+  return '<span class="status-pill pill-'+status+'">' + (STATUS_LABELS[status] || status) + '</span>';
+}
+
+// ─── Render functions ─────────────────────────────────────────────────────────
+function renderOrders(target, data) {
+  var tbody = document.getElementById(target);
+  if (!tbody) return;
+  tbody.innerHTML = data.map(function(o) {
+    return '<tr>'
+      + '<td><span style="font-size:12px;font-weight:600;color:var(--brand)">'+o.id+'</span></td>'
+      + '<td><div class="cell-user"><div class="mini-avatar" style="background:#E6F1FB;color:#185FA5">'+o.customer.charAt(0)+'</div>'+o.customer+'</div></td>'
+      + '<td>'+o.worker+'</td>'
+      + '<td>'+o.service+'</td>'
+      + '<td style="color:var(--muted)">'+o.date+'</td>'
+      + '<td><strong>'+o.amount+' ج</strong></td>'
+      + '<td>'+statusPill(o.status)+'</td>'
+      + '<td><button class="btn btn-outline btn-sm">تفاصيل</button></td>'
+      + '</tr>';
+  }).join('');
+}
+
+function renderUsers() {
+  var tbody = document.getElementById('users-tbody');
+  if (!tbody) return;
+  tbody.innerHTML = USERS.map(function(u) {
+    var roleColor = u.role === 'worker' ? '#3B6D11' : '#185FA5';
+    var roleBg = u.role === 'worker' ? '#EAF3DE' : '#E6F1FB';
+    var roleLabel = u.role === 'worker' ? '🔧 حرفي' : '👤 عميل';
+    return '<tr>'
+      + '<td><div class="cell-user"><div class="mini-avatar" style="background:'+roleBg+';color:'+roleColor+'">'+u.name.charAt(0)+'</div><div><div style="font-weight:600">'+u.name+'</div><div style="font-size:11px;color:var(--muted)">'+u.nameEn+'</div></div></div></td>'
+      + '<td style="color:var(--muted)">'+u.email+'</td>'
+      + '<td><span style="background:'+roleBg+';color:'+roleColor+';padding:3px 8px;border-radius:100px;font-size:11px;font-weight:600">'+roleLabel+'</span></td>'
+      + '<td>'+u.city+'</td>'
+      + '<td style="color:var(--muted)">'+u.date+'</td>'
+      + '<td><span class="status-pill '+(u.active?'pill-completed':'pill-cancelled')+'">'+(u.active?'نشط':'موقوف')+'</span></td>'
+      + '<td><button class="btn btn-outline btn-sm" style="margin-left:4px">تعديل</button>'
+        + '<button class="btn btn-danger btn-sm" onclick="toggleBan(this)">'+(u.active?'حظر':'إلغاء الحظر')+'</button></td>'
+      + '</tr>';
+  }).join('');
+}
+
+function renderWorkers() {
+  var tbody = document.getElementById('workers-tbody');
+  if (!tbody) return;
+  tbody.innerHTML = WORKERS_DATA.map(function(w) {
+    var stars = '★'.repeat(Math.floor(w.rating)) + (w.rating % 1 >= 0.5 ? '½' : '');
+    return '<tr>'
+      + '<td><div class="cell-user"><div class="mini-avatar" style="background:'+w.bg+';color:'+w.color+'">'+w.initials+'</div><strong>'+w.name+'</strong></div></td>'
+      + '<td>'+w.cat+'</td>'
+      + '<td><span style="color:#EF9F27">'+stars+'</span> '+w.rating+'</td>'
+      + '<td>'+w.jobs+'</td>'
+      + '<td><span style="background:var(--brand-light);color:var(--brand-dark);padding:3px 8px;border-radius:100px;font-size:11px;font-weight:700">'+w.score+'</span></td>'
+      + '<td><span class="status-pill '+(w.available?'pill-completed':'pill-pending')+'">'+(w.available?'متاح':'مشغول')+'</span></td>'
+      + '<td>'+(w.verified?'<span style="color:var(--success)">✓ موثق</span>':'<button class="btn btn-primary btn-sm" onclick="verify(this)">توثيق</button>')+'</td>'
+      + '<td><button class="btn btn-outline btn-sm">تفاصيل</button></td>'
+      + '</tr>';
+  }).join('');
+}
+
+function renderReviews() {
+  var tbody = document.getElementById('reviews-tbody');
+  if (!tbody) return;
+  tbody.innerHTML = REVIEWS_DATA.map(function(r) {
+    var stars = '★'.repeat(r.rating);
+    return '<tr>'
+      + '<td>'+r.customer+'</td>'
+      + '<td>'+r.worker+'</td>'
+      + '<td><span style="color:#EF9F27">'+stars+'</span></td>'
+      + '<td style="max-width:250px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+r.comment+'</td>'
+      + '<td style="color:var(--muted)">'+r.date+'</td>'
+      + '<td><button class="btn btn-danger btn-sm" onclick="this.closest(\'tr\').remove()">حذف</button></td>'
+      + '</tr>';
+  }).join('');
+}
+
+// ─── Actions ──────────────────────────────────────────────────────────────────
+function toggleBan(btn) {
+  var current = btn.textContent;
+  btn.textContent = current === 'حظر' ? 'إلغاء الحظر' : 'حظر';
+  var statusCell = btn.closest('tr').querySelector('.status-pill');
+  if (statusCell) {
+    statusCell.className = 'status-pill ' + (current === 'حظر' ? 'pill-cancelled' : 'pill-completed');
+    statusCell.textContent = current === 'حظر' ? 'موقوف' : 'نشط';
+  }
+}
+
+function verify(btn) {
+  btn.closest('td').innerHTML = '<span style="color:var(--success)">✓ موثق</span>';
+}
+
+function filterOrders() {
+  var status = document.getElementById('orders-status-filter').value;
+  var filtered = status ? ORDERS.filter(function(o) { return o.status === status; }) : ORDERS;
+  renderOrders('all-orders-tbody', filtered);
+}
+
+// ─── Page navigation ──────────────────────────────────────────────────────────
+var PAGE_TITLES = {
+  dashboard:'لوحة البيانات', orders:'الطلبات', users:'المستخدمون',
+  workers:'الحرفيون', categories:'الفئات', reviews:'التقييمات', analytics:'التحليلات'
+};
+
+function showPage(name) {
+  document.querySelectorAll('[id^="page-"]').forEach(function(el) {
+    el.classList.add('section-hidden');
+  });
+  var target = document.getElementById('page-' + name);
+  if (target) target.classList.remove('section-hidden');
+
+  document.querySelectorAll('.nav-item').forEach(function(el) { el.classList.remove('active'); });
+  var navItem = Array.from(document.querySelectorAll('.nav-item')).find(function(el) {
+    return el.getAttribute('onclick') && el.getAttribute('onclick').includes("'" + name + "'");
+  });
+  if (navItem) navItem.classList.add('active');
+
+  document.getElementById('page-title').textContent = PAGE_TITLES[name] || name;
+
+  // Lazy render pages
+  if (name === 'orders') { renderOrders('all-orders-tbody', ORDERS); }
+  if (name === 'users') renderUsers();
+  if (name === 'workers') renderWorkers();
+  if (name === 'reviews') renderReviews();
+  if (name === 'analytics') initAnalyticsCharts();
+}
+
+// ─── Charts ───────────────────────────────────────────────────────────────────
+function initDashboardCharts() {
+  // Orders chart
+  var labels = [];
+  for (var i = 29; i >= 0; i--) {
+    var d = new Date(); d.setDate(d.getDate() - i);
+    labels.push(d.getDate() + '/' + (d.getMonth()+1));
+  }
+  var data = labels.map(function() { return Math.floor(Math.random() * 60) + 20; });
+
+  new Chart(document.getElementById('ordersChart'), {
+    type: 'line',
+    data: {
+      labels: labels,
+      datasets: [{
+        label: 'الطلبات',
+        data: data,
+        borderColor: '#D85A30',
+        backgroundColor: 'rgba(216,90,48,0.08)',
+        borderWidth: 2,
+        pointRadius: 0,
+        fill: true,
+        tension: 0.4,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false }, ticks: { maxTicksLimit: 8, font: { size: 10 } } },
+        y: { grid: { color: 'rgba(0,0,0,0.04)' }, ticks: { font: { size: 10 } } }
+      }
+    }
+  });
+
+  // Categories donut
+  new Chart(document.getElementById('categoriesChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['كهربائي', 'سباك', 'نجار', 'نقاش', 'تكييف', 'أخرى'],
+      datasets: [{
+        data: [32, 22, 17, 14, 10, 5],
+        backgroundColor: ['#378ADD','#1D9E75','#EF9F27','#D4537E','#534AB7','#888780'],
+        borderWidth: 0,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom', labels: { font: { size: 11 }, padding: 12 } }
+      },
+      cutout: '65%',
+    }
+  });
+}
+
+function initAnalyticsCharts() {
+  var existing = Chart.getChart('revenueChart');
+  if (existing) return;
+
+  new Chart(document.getElementById('revenueChart'), {
+    type: 'bar',
+    data: {
+      labels: ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'],
+      datasets: [{
+        label: 'الإيرادات (جنيه)',
+        data: [62000,71000,68000,98200,0,0,0,0,0,0,0,0],
+        backgroundColor: 'rgba(216,90,48,0.8)',
+        borderRadius: 6,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { grid: { color: 'rgba(0,0,0,0.04)' } } }
+    }
+  });
+
+  new Chart(document.getElementById('usersChart'), {
+    type: 'line',
+    data: {
+      labels: ['يناير','فبراير','مارس','أبريل'],
+      datasets: [{
+        label: 'عملاء',
+        data: [180, 220, 310, 450],
+        borderColor: '#378ADD',
+        backgroundColor: 'rgba(55,138,221,0.08)',
+        tension: 0.4, fill: true, borderWidth: 2, pointRadius: 4,
+      }, {
+        label: 'حرفيون',
+        data: [85, 120, 180, 248],
+        borderColor: '#1D9E75',
+        backgroundColor: 'rgba(29,158,117,0.08)',
+        tension: 0.4, fill: true, borderWidth: 2, pointRadius: 4,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom' } },
+      scales: { y: { grid: { color: 'rgba(0,0,0,0.04)' } } }
+    }
+  });
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+renderOrders('orders-tbody', ORDERS.slice(0, 5));
+setTimeout(initDashboardCharts, 100);
+
+// Live counter simulation
+setInterval(function() {
+  var valEls = document.querySelectorAll('.stat-value');
+  // very subtle: update orders count
+}, 5000);
+</script>
+</body>
+</html>
