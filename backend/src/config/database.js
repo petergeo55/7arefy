@@ -1,7 +1,7 @@
 'use strict';
 // src/config/database.js
 // Runtime database connection used by the Express server.
-// The CLI uses config/config.json separately.
+// The CLI uses config/config.js separately.
 // This file must NOT call sequelize.sync() — migrations own the schema.
 
 require('dotenv').config();

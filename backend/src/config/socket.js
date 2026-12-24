@@ -3,6 +3,7 @@
 
 const { Server }  = require('socket.io');
 const jwt         = require('jsonwebtoken');
+const findOwnConversation = require('../utils/findOwnConversation');
 
 let io;
 // userId -> Set<socketId>
@@ -47,12 +48,16 @@ function initializeSocket(server) {
     socket.join(`user_${uid}`);
 
     // ── Chat ──────────────────────────────────────────────────────
-    socket.on('join_conversation', ({ conversationId }) => {
-      socket.join(`conversation_${conversationId}`);
-    });
-
-    socket.on('send_message', async ({ conversationId, message, receiverId }) => {
+    socket.on('join_conversation', async ({ conversationId }) => {
       try {
+        if (await findOwnConversation(conversationId, uid)) socket.join(`conversation_${conversationId}`);
+      } catch { /* malformed id: not joined */ }
+    });
+    const joined = (conversationId) => socket.rooms.has(`conversation_${conversationId}`);
+
+    socket.on('send_message', async ({ conversationId, message }) => {
+      try {
+        if (!await findOwnConversation(conversationId, uid)) throw new Error('Not a participant');
         const { Message, Conversation } = require('../../models');
         const msg = await Message.create({
           id:              require('uuid').v4(),
@@ -80,14 +85,17 @@ function initializeSocket(server) {
     });
 
     socket.on('typing_start', ({ conversationId }) => {
+      if (!joined(conversationId)) return;
       socket.to(`conversation_${conversationId}`).emit('user_typing', { userId: uid, conversationId });
     });
     socket.on('typing_stop', ({ conversationId }) => {
+      if (!joined(conversationId)) return;
       socket.to(`conversation_${conversationId}`).emit('user_stopped_typing', { userId: uid, conversationId });
     });
     socket.on('mark_read', async ({ conversationId }) => {
       try {
-        const { Message, Op } = require('../../models');
+        if (!await findOwnConversation(conversationId, uid)) return;
+        const { Message } = require('../../models');
         await Message.update(
           { is_read: true },
           { where: { conversation_id: conversationId, sender_id: { [require('sequelize').Op.ne]: uid }, is_read: false } }
@@ -97,8 +105,13 @@ function initializeSocket(server) {
     });
 
     // ── Booking events ────────────────────────────────────────────
-    socket.on('booking_status_update', ({ bookingId, status, customerId }) => {
-      io.to(`user_${customerId}`).emit('booking_updated', { bookingId, status });
+    // Only the booking's worker can notify, and the status sent is the one stored in the database.
+    socket.on('booking_status_update', async ({ bookingId }) => {
+      try {
+        const { Booking } = require('../../models');
+        const booking = await Booking.findOne({ where: { id: bookingId, worker_id: uid } });
+        if (booking) io.to(`user_${booking.customer_id}`).emit('booking_updated', { bookingId, status: booking.status });
+      } catch { /* malformed id: ignored */ }
     });
 
     // ── Disconnect ────────────────────────────────────────────────

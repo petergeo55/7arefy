@@ -2,9 +2,9 @@
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// Change this to your computer's local IP when testing on a physical device
-// e.g., 'http://192.168.1.100:5000/api'
-export const API_BASE_URL = 'http://192.168.1.243:5000/api'; // local IP
+// On a physical device set EXPO_PUBLIC_API_URL to your computer's local IP,
+// e.g. EXPO_PUBLIC_API_URL=http://192.168.1.100:5000/api in frontend/.env
+export const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:5000/api';
 
 const api = axios.create({
   baseURL: API_BASE_URL,

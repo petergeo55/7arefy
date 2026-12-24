@@ -93,6 +93,7 @@ router.get('/:id', async (req, res, next) => {
 // PATCH /api/bookings/:id/status
 router.patch('/:id/status', [
   body('status').isIn(['accepted','rejected','in_progress','completed','cancelled']),
+  body('final_price').optional().isFloat({ min: 0 }),
   validate,
 ], async (req, res, next) => {
   try {
@@ -106,6 +107,13 @@ router.patch('/:id/status', [
       completed: [], rejected: [], cancelled: [],
     };
     const { status, cancellation_reason, final_price } = req.body;
+
+    // The worker (or an admin) moves the job forward; the customer can only cancel.
+    const isCustomer = booking.customer_id === req.user.id;
+    const isWorker   = booking.worker_id === req.user.id;
+    if (!isWorker && req.user.role !== 'admin' && !(isCustomer && status === 'cancelled')) {
+      return res.status(403).json({ success: false, message: 'Not authorized' });
+    }
     if (!transitions[booking.status]?.includes(status)) {
       return res.status(400).json({
         success: false,

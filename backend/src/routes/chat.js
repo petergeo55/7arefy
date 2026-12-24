@@ -5,6 +5,7 @@ const { Op }  = require('sequelize');
 const { v4: uuidv4 } = require('uuid');
 const { Conversation, Message, User } = require('../../models');
 const { authenticate } = require('../middleware/auth');
+const findOwnConversation = require('../utils/findOwnConversation');
 
 router.use(authenticate);
 
@@ -46,6 +47,9 @@ router.post('/conversations', async (req, res, next) => {
 router.get('/conversations/:id/messages', async (req, res, next) => {
   try {
     const { page = 1, limit = 50 } = req.query;
+    if (!await findOwnConversation(req.params.id, req.user.id)) {
+      return res.status(404).json({ success: false, message: 'Conversation not found' });
+    }
     const msgs = await Message.findAll({
       where: { conversation_id: req.params.id },
       include: [{ association: 'sender', attributes: ['id','name','avatar_url'] }],

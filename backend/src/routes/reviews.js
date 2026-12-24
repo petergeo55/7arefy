@@ -6,9 +6,7 @@ const { Review, Booking, WorkerProfile, sequelize } = require('../../models');
 const { authenticate } = require('../middleware/auth');
 const validate = require('../middleware/validate');
 
-router.use(authenticate);
-
-router.post('/', [
+router.post('/', authenticate, [
   body('booking_id').isUUID(),
   body('rating').isInt({ min: 1, max: 5 }),
   validate,
@@ -28,7 +26,7 @@ router.post('/', [
     await booking.update({ is_rated: true });
 
     // Recompute worker average rating
-    const [[row]] = await sequelize.query(
+    const [row] = await sequelize.query(
       `SELECT AVG(rating)::DECIMAL(3,2) AS avg, COUNT(*) AS cnt
          FROM reviews WHERE worker_id = :wid AND is_visible = true`,
       { replacements: { wid: booking.worker_id }, type: sequelize.QueryTypes.SELECT }

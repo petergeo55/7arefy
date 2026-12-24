@@ -82,7 +82,7 @@ const CUSTOMERS = [
   { name: 'Rania Omar',    name_ar: 'رانيا عمر',     phone: '01278901234', email: 'rania@example.com' },
   { name: 'Layla Abd',     name_ar: 'ليلى عبد',      phone: '01289012345', email: 'layla@example.com' },
   { name: 'Noha Youssef',  name_ar: 'نهى يوسف',     phone: '01290123456', email: 'noha@example.com' },
-  { name: 'Tarek Nour',    name_ar: 'طارق نور',      phone: '01267890123', email: 'tареknour@example.com' },
+  { name: 'Tarek Nour',    name_ar: 'طارق نور',      phone: '01267890123', email: 'tareknour@example.com' },
 ];
 
 // Services for each category index

@@ -147,8 +147,7 @@ async function start() {
     server.listen(PORT, '0.0.0.0', () => {
       console.log(`\n🚀  7arefy server running on http://0.0.0.0:${PORT}`);
       console.log(`📖  Local:      http://localhost:${PORT}/api`);
-      console.log(`📱  Network:    http://192.168.1.11:${PORT}/api`);
-      console.log(`💚  Health:     http://192.168.1.11:${PORT}/health\n`);
+      console.log(`💚  Health:     http://localhost:${PORT}/health\n`);
     });
   } catch (err) {
     console.error('✗  Failed to start:', err.message);
